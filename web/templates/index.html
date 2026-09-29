@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Control Shift</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+
+        body {
+
+            margin: 0;
+
+            background: #111;
+
+            color: white;
+
+            font-family: Arial, sans-serif;
+        }
+
+
+        #game {
+
+            width: 900px;
+
+            max-width: 95vw;
+
+            height: 550px;
+
+            margin: 40px auto;
+
+            border: 2px solid #444;
+
+            position: relative;
+
+            overflow: hidden;
+
+            background: #222;
+        }
+
+
+        #player {
+
+            width: 40px;
+
+            height: 40px;
+
+            background: white;
+
+            position: absolute;
+
+            left: 100px;
+
+            bottom: 60px;
+        }
+
+
+        #ground {
+
+            position: absolute;
+
+            bottom: 0;
+
+            left: 0;
+
+            width: 100%;
+
+            height: 60px;
+
+            background: #555;
+        }
+
+
+        #info {
+
+            position: absolute;
+
+            top: 15px;
+
+            left: 15px;
+
+            line-height: 1.7;
+
+            z-index: 10;
+        }
+
+
+        #population {
+
+            position: absolute;
+
+            top: 15px;
+
+            right: 15px;
+
+            z-index: 10;
+        }
+
+
+        #controls {
+
+            position: absolute;
+
+            bottom: 10px;
+
+            left: 15px;
+
+            z-index: 10;
+
+            background: rgba(0, 0, 0, 0.5);
+
+            padding: 10px;
+        }
+
+
+        input {
+
+            padding: 7px;
+
+            width: 180px;
+        }
+
+
+        button {
+
+            padding: 7px 12px;
+
+            cursor: pointer;
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<div id="game">
+
+    <div id="info">
+
+        <div>
+            Stage:
+            <span id="stage">-</span>
+        </div>
+
+        <div>
+            Sublevel:
+            <span id="sublevel">-</span>
+        </div>
+
+        <div>
+            Environment:
+            <span id="environment">-</span>
+        </div>
+
+    </div>
+
+
+    <div id="population">
+
+        Population:
+
+        <input
+            id="populationInput"
+            type="number"
+        >
+
+        <button onclick="updatePopulation()">
+            Update
+        </button>
+
+    </div>
+
+
+    <div id="player"></div>
+
+
+    <div id="ground"></div>
+
+
+    <div id="controls">
+
+        <div>
+            ↑ →
+            <span id="upAction">-</span>
+        </div>
+
+        <div>
+            → →
+            <span id="rightAction">-</span>
+        </div>
+
+        <div>
+            ↓ →
+            <span id="downAction">-</span>
+        </div>
+
+        <div>
+            ← →
+            <span id="leftAction">-</span>
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+async function updateState() {
+
+    const response =
+        await fetch("/state");
+
+    const data =
+        await response.json();
+
+    const game =
+        data.game;
+
+    const controls =
+        data.controls;
+
+
+    document.getElementById("stage").textContent =
+        game.stage;
+
+    document.getElementById("sublevel").textContent =
+        game.sublevel;
+
+    document.getElementById("environment").textContent =
+        game.environment;
+
+
+    document.getElementById("upAction").textContent =
+        controls.UP;
+
+    document.getElementById("rightAction").textContent =
+        controls.RIGHT;
+
+    document.getElementById("downAction").textContent =
+        controls.DOWN;
+
+    document.getElementById("leftAction").textContent =
+        controls.LEFT;
+}
+
+
+async function sendButton(button) {
+
+    await fetch("/press", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+            button: button
+        })
+
+    });
+
+    updateState();
+}
+
+
+async function updatePopulation() {
+
+    const value =
+        document.getElementById("populationInput").value;
+
+
+    await fetch("/population", {
+
+        method: "POST",
+
+        headers: {
+            "Content-Type": "application/json"
+        },
+
+        body: JSON.stringify({
+            population: value
+        })
+
+    });
+
+
+    updateState();
+}
+
+document.addEventListener(
+    "keydown",
+    async function(event) {
+
+        const keyMap = {
+            ArrowUp: "UP",
+            ArrowRight: "RIGHT",
+            ArrowDown: "DOWN",
+            ArrowLeft: "LEFT"
+        };
+
+
+        const button =
+            keyMap[event.key];
+
+
+        if (!button) {
+            return;
+        }
+
+
+        event.preventDefault();
+
+
+        const response =
+            await fetch("/press", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    button: button
+                })
+
+            });
+
+
+        const data =
+            await response.json();
+
+
+        console.log(
+            "Physical key:",
+            data.button,
+            "Current action:",
+            data.action
+        );
+
+
+        if (data.action === "RIGHT") {
+
+            moveRight();
+
+        }
+
+        else if (data.action === "LEFT") {
+
+            moveLeft();
+
+        }
+
+        else if (data.action === "JUMP") {
+
+            jump();
+
+        }
+
+        else if (data.action === "DOWN") {
+
+            moveDown();
+
+        }
+
+
+        updateState();
+    }
+);
